@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F172A">
+  <title>Gerador de Mensagens · Operação Protetor</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+
+  <!-- Fontes sem bloquear a primeira exibição -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="preconnect" href="https://router.project-osrm.org" crossorigin>
+
+  <style>
+        :root {
+            --bg: #F3F5F9; --surface: #FFFFFF; --surface-2: #F8FAFC;
+            --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --faint: #94A3B8;
+            --line: #E2E8F0; --line-2: #CBD5E1;
+            --navy: #0F172A; --navy-2: #1E293B;
+            --sin: #DC2626; --sin-soft: #FEF2F2; --sin-line: #FECACA; --sin-ink: #991B1B;
+            --alc: #D97706; --alc-soft: #FFFBEB; --alc-line: #FDE68A; --alc-ink: #92400E;
+            --vinc-soft: #EEF2FF; --vinc-line: #C7D2FE; --vinc-ink: #3730A3;
+            --r: 12px; --r-lg: 16px;
+            --sh-1: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04);
+            --sh-2: 0 8px 22px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.06);
+            --sh-3: 0 18px 40px rgba(15,23,42,.24), 0 4px 10px rgba(15,23,42,.10);
+            --appbar-h: 58px;
+            --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --font-num: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+            --safe-b: env(safe-area-inset-bottom, 0px);
+            --safe-t: env(safe-area-inset-top, 0px);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0; background: var(--bg); color: var(--ink);
+            font-family: var(--font); font-size: 14px; line-height: 1.45;
+            -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(108px + var(--safe-b));
+        }
+        body.travado { overflow: hidden; }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        button { cursor: pointer; touch-action: manipulation; }
+        .hidden { display: none !important; }
+        :focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+        ::selection { background: var(--navy); color: #fff; }
+        .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+        .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+        /* ───── Barra superior ───── */
+        .appbar {
+            position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff;
+            padding-top: var(--safe-t); box-shadow: 0 6px 18px rgba(15,23,42,.18);
+        }
+        .appbar-in {
+            max-width: 760px; margin: 0 auto; height: var(--appbar-h); padding: 0 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
+        .logo {
+            width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center;
+            background: linear-gradient(145deg, #1E293B, #0B1220); border: 1px solid #334155;
+            color: #FBBF24; font-weight: 800; font-size: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+        }
+        .brand .titulo { display: block; margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; white-space: nowrap; }
+        .brand .titulo span { color: #94A3B8; font-weight: 600; }
+        .status { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94A3B8; min-width: 0; }
+        .status-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: #64748B; flex: none; }
+        .dot[data-s="ok"] { background: #34D399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+        .dot[data-s="sync"] { background: #FBBF24; animation: pulsar 1.2s infinite; }
+        .dot[data-s="off"] { background: #FBBF24; }
+        .dot[data-s="erro"] { background: #F87171; }
+        @keyframes pulsar { 50% { opacity: .35; } }
+        .btn-rel {
+            height: 40px; padding: 0 14px; border-radius: 12px; flex: none;
+            border: 1px solid rgba(52,211,153,.35); background: #059669; color: #fff;
+            font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;
+            transition: background .15s, transform .1s;
+        }
+        .btn-rel:hover { background: #10B981; }
+        .btn-rel:active { transform: scale(.96); }
+
+        /* ───── Conteúdo ───── */
+        .wrap { max-width: 760px; margin: 0 auto; padding: 14px 16px 0; }
+
+        .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip {
+            flex: none; height: 36px; padding: 0 15px; border-radius: 999px;
+            border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+            font-size: 13px; font-weight: 600; transition: background .18s, color .18s, border-color .18s, box-shadow .18s;
+        }
+        .chip:hover { border-color: var(--line-2); }
+        .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,.2); }
+
+        .custom {
+            margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+            padding: 12px; box-shadow: var(--sh-1); display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+
+        .lbl { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+        .lbl-mini { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; text-align: center; }
+        .input, .select, .textarea {
+            width: 100%; height: 46px; padding: 0 13px; border-radius: var(--r);
+            border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+            font-size: 16px; font-weight: 600; transition: border-color .15s, box-shadow .15s;
+            -webkit-appearance: none; appearance: none; min-width: 0;
+        }
+        .select {
+            padding-right: 38px; text-overflow: ellipsis;
+            background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px;
+        }
+        .textarea { height: auto; min-height: 84px; padding: 11px 13px; font-weight: 500; resize: vertical; line-height: 1.4; }
+        .input:focus, .select:focus, .textarea:focus { outline: none; border-color: #64748B; box-shadow: 0 0 0 3px rgba(100,116,139,.18); }
+        .dado { text-transform: uppercase; }
+        .dado::placeholder { text-transform: none; }
+        ::placeholder { color: var(--faint); font-weight: 500; }
+        input[type=number] { -moz-appearance: textfield; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=search]::-webkit-search-cancel-button { display: none; }
+        input[type=date] { min-height: 46px; }
+        input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+        /* ───── Resumo (KPIs) ───── */
+        .periodo-tit { margin: 16px 2px 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 7px; }
+        .periodo-tit .ic { width: 15px; height: 15px; color: var(--faint); }
+        .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kpi {
+            position: relative; overflow: hidden; display: block; width: 100%; text-align: left;
+            background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+            padding: 13px 14px 12px 17px; box-shadow: var(--sh-1); transition: border-color .18s, box-shadow .18s, transform .1s;
+        }
+        .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+        .kpi::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 100% 0%, var(--soft) 0%, rgba(255,255,255,0) 55%); pointer-events: none; }
+        .kpi > * { position: relative; z-index: 1; }
+        .kpi:active { transform: scale(.985); }
+        .kpi[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), var(--sh-2); }
+        .kpi-sin { --c: var(--sin); --soft: var(--sin-soft); }
+        .kpi-alc { --c: var(--alc); --soft: var(--alc-soft); }
+        .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+        .kpi-ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--c); }
+        .kpi-ic .ic { width: 17px; height: 17px; }
+        .kpi-val { display: block; font-family: var(--font-num); font-size: 44px; font-weight: 800; line-height: 1; margin-top: 6px; color: var(--ink); }
+        .kpi-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); text-align: center; }
+        .kpi-alc .kpi-sub { grid-template-columns: 1fr; }
+        .kpi-sub span { display: block; }
+        .kpi-sub .r { font-size: 9.5px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
+        .kpi-sub .v { font-family: var(--font-num); font-size: 17px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+        .kpi-sub .v.fatal { color: var(--sin-ink); }
+        .kpi-alc .kpi-sub .v { color: var(--alc-ink); }
+
+        /* ───── Busca e filtros (ficam presos ao rolar) ───── */
+        .toolbar {
+            position: sticky; top: calc(var(--appbar-h) + var(--safe-t)); z-index: 20;
+            margin: 14px -16px 0; padding: 10px 16px;
+            background: rgba(243,245,249,.88); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+            display: grid; gap: 8px; transition: box-shadow .2s;
+        }
+        .toolbar.fixa { box-shadow: 0 10px 18px -14px rgba(15,23,42,.45); border-bottom: 1px solid var(--line); }
+        .busca { position: relative; display: block; }
+        .busca > .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 17px; height: 17px; pointer-events: none; }
+        .busca .input { padding-left: 40px; padding-right: 42px; height: 44px; font-weight: 500; border-color: var(--line); box-shadow: var(--sh-1); }
+        .busca-limpar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 9px; background: #F1F5F9; color: var(--muted); display: grid; place-items: center; }
+        .busca-limpar .ic { width: 15px; height: 15px; }
+
+        .seg-grupo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: var(--r); background: #E2E8F0; }
+        .seg-grupo.dois { grid-template-columns: 1fr 1fr; }
+        .seg {
+            height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+            font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: background .18s, color .18s, box-shadow .18s; white-space: nowrap; min-width: 0; padding: 0 4px;
+        }
+        .seg[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
+        .seg .cnt { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.65); color: var(--ink-2); }
+        .seg[aria-pressed="true"] .cnt { background: #F1F5F9; }
+        .seg-grupo.dois .seg { height: 40px; }
+        .pt { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+        .pt-sin { background: var(--sin); }
+        .pt-alc { background: var(--alc); }
+        @media (max-width: 440px) { #segTipo .seg { font-size: 12.5px; gap: 5px; } #segTipo .seg .cnt { padding: 1px 6px; } #segTipo .pt { display: none; } }
+        @media (max-width: 350px) { #segTipo .seg { font-size: 11.5px; gap: 3px; } #segTipo .seg .cnt { padding: 1px 4px; font-size: 10px; } }
+
+        /* ───── Lista ───── */
+        .lista { margin-top: 6px; display: grid; gap: 18px; }
+        .dia-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; margin-bottom: 8px; }
+        .dia-head h3 { margin: 0; font-size: 12px; font-weight: 800; color: var(--ink-2); letter-spacing: .02em; }
+        .dia-head span { font-size: 11px; font-weight: 600; color: var(--faint); }
+        .dia-itens { display: grid; gap: 10px; }
+
+        .card {
+            position: relative; display: block; background: var(--surface); border: 1px solid var(--line);
+            border-radius: var(--r-lg); padding: 13px 14px 12px 18px; box-shadow: var(--sh-1);
+            cursor: pointer; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .1s;
+        }
+        .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+        .card.sin { --c: var(--sin); }
+        .card.alc { --c: var(--alc); }
+        .card:hover { border-color: var(--line-2); box-shadow: var(--sh-2); }
+        .card:active { transform: scale(.99); }
+        .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .card-ids { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px; min-height: 23px; padding: 2px 8px; border-radius: 7px;
+            font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+            border: 1px solid transparent; line-height: 1.2;
+        }
+        .b-sin { background: var(--sin-soft); color: var(--sin-ink); border-color: var(--sin-line); }
+        .b-alc { background: var(--alc-soft); color: var(--alc-ink); border-color: var(--alc-line); }
+        .b-reg { background: #F1F5F9; color: var(--ink); border-color: var(--line); font-size: 11.5px; letter-spacing: .01em; }
+        .b-tipo { background: #EFF6FF; color: #1E3A8A; border-color: #BFDBFE; }
+        .b-vinc { background: var(--vinc-soft); color: var(--vinc-ink); border-color: var(--vinc-line); cursor: pointer; }
+        .b-vinc .ic { width: 12px; height: 12px; stroke-width: 2.6; }
+        .hora { flex: none; display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num); font-size: 17px; font-weight: 700; color: var(--ink-2); line-height: 1; padding-top: 2px; }
+        .hora .ic { width: 14px; height: 14px; color: var(--faint); }
+        .card-loc { margin-top: 10px; }
+        .card-loc h4 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.005em; text-transform: uppercase; line-height: 1.25; overflow-wrap: anywhere; }
+        .card-via { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+        .rod { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .03em; }
+        .km { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+        .obs {
+            margin: 10px 0 0; font-size: 12px; color: var(--muted); background: var(--surface-2);
+            border: 1px solid #EEF2F6; border-radius: 10px; padding: 7px 10px;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .card-foot { margin-top: 11px; padding-top: 10px; border-top: 1px solid #EEF2F6; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+        .tag { display: inline-flex; align-items: center; gap: 4px; height: 25px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid transparent; }
+        .tag b { font-family: var(--font-num); font-size: 15px; font-weight: 800; }
+        .t-fatal { background: var(--sin-soft); color: var(--sin-ink); border-color: var(--sin-line); }
+        .t-les, .t-pres { background: var(--alc-soft); color: var(--alc-ink); border-color: var(--alc-line); }
+        .t-ile { background: #F1F5F9; color: var(--ink-2); border-color: var(--line); }
+        .sem-vit, .lancado { font-size: 11.5px; color: var(--faint); font-weight: 500; }
+        .pend { font-size: 10.5px; font-weight: 700; color: var(--alc-ink); background: var(--alc-soft); border: 1px solid var(--alc-line); padding: 2px 8px; border-radius: 999px; }
+
+        .par { border: 1.5px dashed var(--vinc-line); background: linear-gradient(180deg, #F7F8FF, #EEF2FF); border-radius: 20px; padding: 6px; display: grid; gap: 6px; }
+        .par-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 6px 1px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--vinc-ink); }
+        .par-head .ic { width: 13px; height: 13px; stroke-width: 2.6; }
+        .par-head span { font-weight: 600; letter-spacing: 0; text-transform: none; color: #4338CA; }
+
+        .vazio { text-align: center; padding: 34px 18px; background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--r-lg); color: var(--muted); }
+        .vazio .ic { width: 30px; height: 30px; color: var(--faint); margin-bottom: 6px; }
+        .vazio b { display: block; color: var(--ink-2); font-size: 14px; margin-bottom: 3px; }
+        .vazio p { margin: 0; font-size: 12.5px; }
+        .vazio .btn { margin-top: 12px; height: 40px; }
+        .vazio.erro { border-style: solid; border-color: var(--sin-line); background: var(--sin-soft); color: var(--sin-ink); }
+        .vazio.erro b { color: var(--sin-ink); }
+
+        .mais { display: flex; justify-content: center; padding: 14px 0 4px; }
+        .mais:empty { padding: 0; }
+
+        .sk { border-radius: 8px; background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%); background-size: 200% 100%; animation: brilho 1.4s infinite; }
+        @keyframes brilho { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* ───── Botões ───── */
+        .btn {
+            height: 48px; padding: 0 18px; border-radius: 13px; border: 1px solid var(--line-2);
+            background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 800; letter-spacing: .02em;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            transition: background .15s, border-color .15s, transform .1s;
+        }
+        .btn:hover { background: var(--surface-2); border-color: var(--faint); }
+        .btn:active { transform: scale(.97); }
+        .btn .ic { width: 17px; height: 17px; }
+        .btn-pri { flex: 1; background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 6px 14px rgba(15,23,42,.2); }
+        .btn-pri:hover { background: var(--navy-2); border-color: var(--navy-2); }
+        .btn-dan { background: var(--sin-soft); border-color: var(--sin-line); color: var(--sin-ink); }
+        .btn-dan:hover { background: #FEE2E2; border-color: #FCA5A5; }
+        .btn-dan-cheio { flex: 1; background: var(--sin); border-color: var(--sin); color: #fff; }
+        .btn-dan-cheio:hover { background: #B91C1C; border-color: #B91C1C; }
+        .btn-ok { background: #059669; border-color: #059669; color: #fff; }
+        .btn-ok:hover { background: #047857; border-color: #047857; }
+
+        /* ───── Botão flutuante (encolhe ao rolar para baixo) ───── */
+        .fab {
+            position: fixed; right: 16px; bottom: calc(18px + var(--safe-b)); z-index: 40;
+            height: 56px; padding: 0 22px 0 17px; border-radius: 18px; border: 1px solid #334155;
+            background: var(--navy); color: #fff; display: inline-flex; align-items: center; gap: 9px;
+            font-size: 13px; font-weight: 800; letter-spacing: .03em; box-shadow: var(--sh-3);
+            transition: padding .25s ease, gap .25s ease, transform .1s;
+        }
+        .fab .ic { width: 22px; height: 22px; color: #FBBF24; stroke-width: 2.6; }
+        .fab-txt { max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .25s ease, opacity .2s; }
+        .fab.compacto { padding: 0 16px; gap: 0; }
+        .fab.compacto .fab-txt { max-width: 0; opacity: 0; }
+        .fab:hover { background: var(--navy-2); }
+        .fab:active { transform: scale(.94); }
+        @media (min-width: 800px) { .fab { right: max(24px, calc(50% - 600px)); bottom: 28px; } }
+
+        /* ───── Janelas (folha inferior no celular, caixa central no PC) ───── */
+        .overlay {
+            position: fixed; inset: 0; z-index: 50; background: rgba(9,13,22,.55);
+            -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+            display: flex; align-items: flex-end; justify-content: center; animation: surgir .2s ease;
+        }
+        .overlay.centro { align-items: center; padding: 20px; z-index: 60; }
+        .sheet {
+            width: 100%; max-height: 94vh; max-height: 94dvh; background: var(--surface);
+            border-radius: 22px 22px 0 0; box-shadow: var(--sh-3); display: flex; flex-direction: column;
+            overflow: hidden; animation: subir .28s cubic-bezier(.2,.9,.3,1); margin: 0;
+        }
+        .sheet-handle { width: 40px; height: 4px; border-radius: 9px; background: #CBD5E1; margin: 8px auto 0; flex: none; }
+        .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px 12px; border-bottom: 1px solid var(--line); flex: none; }
+        .sheet-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+        .sheet-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+        .x { width: 38px; height: 38px; border-radius: 11px; border: 0; background: #F1F5F9; color: var(--muted); display: grid; place-items: center; flex: none; }
+        .x:hover { background: #E2E8F0; color: var(--ink); }
+        .sheet-body { padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; flex: 1; align-content: start; }
+        .sheet-foot { flex: none; display: flex; gap: 10px; padding: 12px 18px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--surface-2); }
+        @media (min-width: 640px) {
+            .overlay { align-items: center; padding: 20px; }
+            .sheet { max-width: 480px; border-radius: 22px; max-height: 90vh; }
+            .sheet-handle { display: none; }
+            .sheet-head { padding-top: 16px; }
+            .sheet-foot { padding-bottom: 14px; }
+            .input, .select { height: 42px; font-size: 14px; }
+            .textarea { font-size: 14px; }
+            input[type=date] { min-height: 42px; }
+        }
+        @keyframes subir { from { transform: translateY(36px); opacity: .5; } }
+        @keyframes surgir { from { opacity: 0; } }
+
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-rod { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .bloco { padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+        .stepper { display: flex; align-items: center; height: 46px; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+        .stepper button { width: 36px; height: 100%; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: var(--ink-2); flex: none; }
+        .stepper button:active { background: #E2E8F0; }
+        .stepper input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; text-align: center; font-family: var(--font-num); font-size: 21px; font-weight: 800; color: var(--ink); }
+        .stepper input:focus { outline: none; }
+        .stepper.grande { height: 52px; }
+        .stepper.grande button { width: 60px; font-size: 22px; }
+        .dica { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); }
+
+        .opcao { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 13px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .opcao input { width: 18px; height: 18px; accent-color: var(--navy); }
+        .rel-texto { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; min-height: 260px; background: var(--surface-2); font-weight: 500; }
+        .acoes3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+        .acoes3 .btn { padding: 0 6px; font-size: 12px; }
+        .acoes3 .btn svg { width: 16px; height: 16px; }
+
+        .dialogo { width: 100%; max-width: 340px; background: var(--surface); border-radius: 20px; padding: 20px; box-shadow: var(--sh-3); animation: subir .22s cubic-bezier(.2,.9,.3,1); }
+        .dialogo h2 { margin: 0; font-size: 17px; font-weight: 800; }
+        .dialogo p { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+        .dialogo .acoes { display: flex; gap: 8px; margin-top: 18px; }
+        .dialogo .btn { flex: 1; height: 44px; }
+
+        .toast {
+            position: fixed; left: 16px; right: 16px; bottom: calc(88px + var(--safe-b)); z-index: 70;
+            max-width: 440px; margin: 0 auto; background: var(--navy); color: #fff; border-radius: 14px;
+            padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            box-shadow: var(--sh-3); font-size: 13px; font-weight: 500; border: 1px solid #1E293B; animation: subir .25s ease;
+        }
+        .toast button { flex: none; border: 0; border-radius: 8px; padding: 6px 10px; background: #1E293B; color: #FBBF24; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+    /* ═════ Específico do gerador de mensagens ═════ */
+    body { padding-bottom: calc(96px + var(--safe-b)); }
+    .sheet-body { grid-template-columns: minmax(0, 1fr); }
+
+    .btn-top {
+      height: 40px; padding: 0 14px; border-radius: 12px; flex: none;
+      border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff;
+      font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;
+      transition: background .15s, transform .1s;
+    }
+    .btn-top:hover { background: rgba(255,255,255,.16); }
+    .btn-top:active { transform: scale(.96); }
+    .btn-top .ic { color: #FBBF24; }
+
+    .layout { max-width: 1080px; margin: 0 auto; padding: 14px 16px 0; display: grid; gap: 14px; }
+    .col-form { display: grid; gap: 14px; min-width: 0; align-content: start; }
+    .col-preview { min-width: 0; }
+    @media (min-width: 960px) {
+      .layout { grid-template-columns: 410px minmax(0, 1fr); align-items: start; padding-top: 20px; gap: 20px; }
+      .col-preview { position: sticky; top: calc(var(--appbar-h) + var(--safe-t) + 16px); }
+      .chat-corpo { max-height: max(240px, calc(100vh - 450px)); max-height: max(240px, calc(100dvh - 450px)); }
+    }
+
+    .painel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); min-width: 0; }
+    .painel-tit { display: flex; align-items: center; gap: 11px; margin: 0 0 14px; }
+    .passo { width: 28px; height: 28px; border-radius: 9px; background: var(--navy); color: #FBBF24; font-family: var(--font-num); font-weight: 800; font-size: 16px; display: grid; place-items: center; flex: none; }
+    .painel-tit h2 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+    .painel-tit p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+    .campo + .campo, .campo + .grid2, .grid2 + .campo, .grid2 + .grid2 { margin-top: 14px; }
+    .painel .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .painel .grid2 > * { min-width: 0; }
+    .dica + .grid2 { margin-top: 14px; }
+    .layout > *, .painel { max-width: 100%; }
+    .seg-grupo.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .seg-grupo.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .seg-grupo .seg { height: 40px; }
+    .seg small { font-weight: 600; font-size: 10.5px; color: var(--faint); }
+    .dica { display: flex; align-items: center; gap: 6px; }
+    .dica .ic { width: 14px; height: 14px; color: var(--faint); }
+    .dica.erro { color: var(--sin-ink); font-weight: 600; }
+    .dica.erro .ic { color: var(--sin); }
+    .input.invalido { border-color: #F87171; box-shadow: 0 0 0 3px rgba(248,113,113,.15); }
+    .com-icone { position: relative; }
+    .com-icone > .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 17px; height: 17px; pointer-events: none; }
+    .com-icone .input { padding-left: 40px; }
+    .stepper input[readonly] { cursor: default; }
+
+    /* Abas das mensagens */
+    .abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+    .aba {
+      position: relative; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px;
+      padding: 8px 10px 9px; text-align: left; display: grid; gap: 2px; transition: background .18s, border-color .18s;
+    }
+    .aba:hover { border-color: var(--line-2); }
+    .aba .n { font-family: var(--font-num); font-size: 21px; font-weight: 800; line-height: 1; color: var(--ink-2); }
+    .aba .t { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .aba[aria-selected="true"] { background: var(--navy); border-color: var(--navy); box-shadow: 0 6px 14px rgba(15,23,42,.18); }
+    .aba[aria-selected="true"] .n { color: #FBBF24; }
+    .aba[aria-selected="true"] .t { color: #fff; }
+    .aba .ok { position: absolute; top: 7px; right: 7px; width: 19px; height: 19px; border-radius: 50%; background: #10B981; color: #fff; display: none; place-items: center; box-shadow: 0 0 0 2px var(--surface); }
+    .aba.feita .ok { display: grid; }
+    .aba .ok .ic { width: 11px; height: 11px; stroke-width: 3.4; }
+
+    /* Pré-visualização estilo WhatsApp */
+    .chat { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .chat-top { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #075E54; color: #fff; }
+    .chat-av { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+    .chat-av .ic { width: 17px; height: 17px; }
+    .chat-top b { display: block; font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .chat-top small { display: block; font-size: 11.5px; color: #B7DCD7; }
+    .chat-corpo {
+      background-color: #EFEAE2;
+      background-image: radial-gradient(rgba(84,101,96,.13) 1px, transparent 1.2px);
+      background-size: 16px 16px;
+      padding: 14px 14px 16px 10px; max-height: min(60vh, 600px); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .bolha {
+      position: relative; margin-left: auto; width: fit-content; max-width: 96%;
+      background: #D9FDD3; color: #111B21; border-radius: 10px 0 10px 10px;
+      padding: 8px 10px 20px; box-shadow: 0 1px .5px rgba(11,20,26,.13);
+      font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .bolha::after { content: ""; position: absolute; right: -8px; top: 0; border-left: 8px solid #D9FDD3; border-bottom: 10px solid transparent; }
+    .bolha strong { font-weight: 700; }
+    .bolha .wa-link { color: #027EB5; text-decoration: underline; }
+    .bolha-meta { position: absolute; right: 8px; bottom: 4px; font-size: 11px; color: #667781; display: flex; align-items: center; gap: 3px; }
+    .bolha-meta .ic { width: 15px; height: 15px; color: #53BDEB; stroke-width: 2.4; }
+    .chat-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .chat-acoes .btn { height: 50px; }
+    .chat-acoes .btn svg { width: 18px; height: 18px; }
+    .msg-info { margin-top: 8px; display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); }
+    .btn-prox { border: 0; background: none; color: #1D4ED8; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+    .btn-prox .ic { width: 14px; height: 14px; }
+
+    /* Barra inferior */
+    .dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line); padding: 10px 16px calc(10px + var(--safe-b));
+    }
+    .dock-in { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+    .progresso { display: flex; align-items: center; gap: 6px; flex: none; }
+    .progresso span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-num); font-weight: 800; font-size: 14px; background: #F1F5F9; color: var(--muted); border: 1px solid var(--line); transition: background .2s, color .2s; }
+    .progresso span.feita { background: #10B981; border-color: #10B981; color: #fff; }
+    .btn-todas { flex: 1; height: 50px; background: #FBBF24; border-color: #F59E0B; color: #1C1917; }
+    .btn-todas:hover { background: #F59E0B; border-color: #D97706; }
+    @media (max-width: 360px) { .progresso { display: none; } }
+
+    /* Calculadora de distâncias */
+    .rota { display: grid; gap: 8px; position: relative; }
+    .rota .campo { margin: 0; }
+    .ponto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .ponto.o { background: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,.18); }
+    .ponto.d { background: #EF4444; box-shadow: 0 0 0 3px rgba(239,68,68,.18); }
+    .btn-trocar {
+      justify-self: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-2);
+      background: var(--surface); color: var(--ink-2); display: grid; place-items: center; box-shadow: var(--sh-1);
+      margin: -4px 0; transition: transform .2s;
+    }
+    .btn-trocar:hover { border-color: var(--faint); }
+    .btn-trocar:active { transform: rotate(180deg); }
+    .btn-trocar .ic { width: 17px; height: 17px; }
+    .resultado { display: grid; gap: 10px; padding-top: 4px; }
+    .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .res-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+    .res-box span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .res-box b { display: block; white-space: nowrap; font-family: var(--font-num); font-size: 30px; font-weight: 800; line-height: 1.1; margin-top: 3px; }
+    .fonte { font-size: 11.5px; color: var(--muted); text-align: center; }
+    .fonte.estimada { color: var(--alc-ink); }
+    .res-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .res-acoes .btn { height: 44px; font-size: 12px; }
+    .btn-usar { height: 44px; width: 100%; font-size: 12.5px; }
+    .erro-rota { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--sin-ink); background: var(--sin-soft); border: 1px solid var(--sin-line); border-radius: 10px; padding: 8px 10px; }
+    .todas-desk { display: none; }
+
+    /* ═════ PC: dois painéis lado a lado, tudo à vista (celular não muda) ═════ */
+    @media (min-width: 720px) and (min-height: 560px) {
+      body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
+      .appbar { flex: none; }
+      .appbar-in { max-width: 1320px !important; }
+      .dock { display: none; }
+      .toast { top: calc(var(--appbar-h) + 14px); bottom: auto; left: auto; right: 24px; margin: 0; max-width: 400px; }
+
+      .layout {
+        flex: 1; min-height: 0; width: 100%; max-width: 1320px;
+        grid-template-columns: clamp(300px, 44%, 440px) minmax(0, 1fr);
+        align-items: stretch; padding: 14px 20px 16px; gap: 18px;
+      }
+
+      /* Painel esquerdo: dados (rola por dentro só se a janela for muito baixa) */
+      .col-form {
+        min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 12px;
+        padding-right: 4px; margin-right: -4px; scrollbar-width: thin;
+      }
+      .col-form { gap: 10px; }
+      .painel { padding: 12px 16px 14px; }
+      .painel-tit { margin-bottom: 8px; }
+      .painel-tit p { display: none; }
+      .passo { width: 26px; height: 26px; font-size: 15px; }
+      .campo + .campo, .campo + .grid2, .grid2 + .campo, .grid2 + .grid2, .dica + .grid2 { margin-top: 9px; }
+      .lbl { margin-bottom: 4px; }
+      .seg-grupo .seg { height: 34px; }
+      .input { height: 40px; }
+      input[type=date] { min-height: 40px; }
+      .stepper { height: 42px; }
+      .dica { margin-top: 4px; }
+
+      /* Painel direito: mensagens ocupando toda a altura */
+      .col-preview { position: static; min-height: 0; display: flex; }
+      .col-preview .painel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .abas { flex: none; }
+      .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .chat-top { flex: none; }
+      .chat-corpo { flex: 1; min-height: 0; max-height: none; padding: 16px 18px 18px 14px; }
+      .bolha { max-width: min(96%, 640px); font-size: 14.5px; }
+      .chat-acoes { flex: none; }
+      .chat-acoes .btn { height: 46px; }
+      .msg-info { flex: none; }
+      .todas-desk { display: flex; align-items: center; gap: 12px; flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+      .todas-desk .btn-todas { height: 46px; }
+    }
+    /* Meia tela / janelas estreitas: textos dos botões um pouco menores */
+    @media (min-width: 720px) and (max-width: 1099px) and (min-height: 560px) {
+      .layout { padding: 12px 14px 14px; gap: 14px; }
+      .seg-grupo .seg { font-size: 12px; padding: 0 2px; }
+      .aba { padding: 7px 8px 8px; }
+      .aba .t { font-size: 11.5px; }
+      .chat-acoes .btn, .todas-desk .btn-todas { font-size: 12.5px; }
+      .todas-desk .progresso span { width: 24px; height: 24px; font-size: 13px; }
+    }
+
+    .sugestoes {
+      position: fixed; z-index: 90; margin: 0; padding: 4px; list-style: none;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: var(--sh-3); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .sugestoes li { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 8px 10px; border-radius: 8px; font-size: 14.5px; font-weight: 500; color: var(--ink); cursor: pointer; }
+    .sugestoes li .ic { width: 15px; height: 15px; color: var(--faint); }
+    .sugestoes li[aria-selected="true"], .sugestoes li[data-i]:hover { background: #F1F5F9; }
+    .sugestoes li[aria-selected="true"] .ic { color: var(--sin); }
+    .sugestoes mark { background: #FEF3C7; color: inherit; font-weight: 800; border-radius: 3px; padding: 0 1px; }
+    .sugestoes li.sem { color: var(--muted); cursor: default; font-size: 13px; }
+
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .girando { animation: girar .8s linear infinite; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+      <symbol id="i-rota" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-check2" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+      <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-trocar" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></symbol>
+      <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></symbol>
+      <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M14.1 6 9.9 3.9a2 2 0 0 0-1.8 0L3.6 6.1A1 1 0 0 0 3 7v12.8a1 1 0 0 0 1.4.9l3.7-1.8a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V5.2a1 1 0 0 0-1.4-.9l-3.7 1.8a2 2 0 0 1-1.8 0Z"/><path d="M15 6v15M9 3v15"/></symbol>
+      <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+      <symbol id="i-equipe" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="i-load" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+      <symbol id="i-whats" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.52 3.48A11.96 11.96 0 0 0 12 0C5.37 0 .01 5.36.01 11.99c0 2.11.55 4.17 1.6 5.98L0 24l6.19-1.62a11.9 11.9 0 0 0 5.88 1.48h.01c6.63 0 11.99-5.36 11.99-11.99 0-3.2-1.25-6.22-3.55-8.49zM12 21.84c-1.87 0-3.7-.5-5.3-1.44l-.38-.23-3.95 1.04 1.05-3.85-.25-.39A10.02 10.02 0 0 1 2.01 12c0-5.52 4.49-10 10-10 2.67 0 5.18 1.04 7.07 2.93A9.99 9.99 0 0 1 22 12c0 5.51-4.48 10-10 10zm5.49-7.46c-.3-.15-1.78-.88-2.06-.98-.28-.1-.48-.15-.69.15-.21.3-.8.98-.98 1.18-.18.2-.36.22-.66.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.79-1.68-2.09-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.29.3-.49.1-.2.05-.36-.02-.51-.08-.15-.69-1.66-.95-2.27-.24-.59-.49-.51-.69-.51h-.58c-.2 0-.52.07-.79.37-.27.3-1.03 1-1.03 2.44 0 1.44 1.05 2.83 1.2 3.03.15.2 2.07 3.16 5.01 4.43.7.3 1.25.48 1.68.61.71.22 1.35.19 1.86.12.57-.08 1.78-.73 2.03-1.43.25-.7.25-1.29.17-1.42-.08-.13-.28-.2-.58-.35z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Barra superior -->
+  <header class="appbar">
+    <div class="appbar-in" style="max-width:1080px">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg class="ic"><use href="#i-msg"/></svg></span>
+        <span>
+          <span class="titulo">Operação Protetor</span>
+          <span class="status"><span class="status-txt">Gerador de mensagens para WhatsApp</span></span>
+        </span>
+      </div>
+      <button type="button" class="btn-top" id="btnDistancias"><svg class="ic" aria-hidden="true"><use href="#i-rota"/></svg><span>Distâncias</span></button>
+    </div>
+  </header>
+
+  <!-- Valores lidos pelos textos das mensagens -->
+  <input type="hidden" id="tipoEquipe" value="BOp">
+  <input type="hidden" id="saudacao" value="auto">
+  <input type="hidden" id="vocativo" value="irmão">
+  <input type="hidden" id="modalidade" value="Fronteiras">
+
+  <main class="layout">
+    <!-- Formulário -->
+    <div class="col-form">
+      <section class="painel" aria-labelledby="tit1">
+        <div class="painel-tit">
+          <span class="passo">1</span>
+          <div><h2 id="tit1">Destinatário</h2><p>Quem vai receber as mensagens</p></div>
+        </div>
+
+        <div class="campo">
+          <span class="lbl">Tipo de equipe</span>
+          <div class="seg-grupo dois" role="group" aria-label="Tipo de equipe">
+            <button type="button" class="seg" data-alvo="tipoEquipe" data-valor="BOp">Base Operacional</button>
+            <button type="button" class="seg" data-alvo="tipoEquipe" data-valor="TOR">TOR</button>
+          </div>
+        </div>
+
+        <div class="campo">
+          <span class="lbl">Saudação</span>
+          <div class="seg-grupo quatro" role="group" aria-label="Saudação">
+            <button type="button" class="seg" data-alvo="saudacao" data-valor="auto" title="Escolhe pelo horário do envio">Auto</button>
+            <button type="button" class="seg" data-alvo="saudacao" data-valor="Bom dia">Bom dia</button>
+            <button type="button" class="seg" data-alvo="saudacao" data-valor="Boa tarde">Boa tarde</button>
+            <button type="button" class="seg" data-alvo="saudacao" data-valor="Boa noite">Boa noite</button>
+          </div>
+          <p class="dica" id="dicaSaudacao"></p>
+        </div>
+
+        <div class="campo">
+          <span class="lbl">Tratamento</span>
+          <div class="seg-grupo tres" role="group" aria-label="Tratamento">
+            <button type="button" class="seg" data-alvo="vocativo" data-valor="irmão">Irmão</button>
+            <button type="button" class="seg" data-alvo="vocativo" data-valor="irmã">Irmã</button>
+            <button type="button" class="seg" data-alvo="vocativo" data-valor="sem_vocativo">Nenhum</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="painel" aria-labelledby="tit2">
+        <div class="painel-tit">
+          <span class="passo">2</span>
+          <div><h2 id="tit2">Jornada</h2><p>Operação, local, período e recursos</p></div>
+        </div>
+
+        <div class="campo">
+          <span class="lbl">Operação</span>
+          <div class="seg-grupo dois" role="group" aria-label="Operação">
+            <button type="button" class="seg" data-alvo="modalidade" data-valor="Divisas">Divisas</button>
+            <button type="button" class="seg" data-alvo="modalidade" data-valor="Fronteiras">Fronteiras</button>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="cidade" class="lbl">Cidade de atuação</label>
+          <div class="com-icone">
+            <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>
+            <input type="text" id="cidade" class="input" data-cidades placeholder="Digite ou selecione" value="Aparecida do Taboado" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label for="dtInicial" class="lbl">Início</label>
+            <input type="date" id="dtInicial" class="input">
+          </div>
+          <div>
+            <label for="dtFinal" class="lbl">Fim</label>
+            <input type="date" id="dtFinal" class="input">
+          </div>
+        </div>
+        <p class="dica" id="dicaDatas"></p>
+
+        <div class="grid2">
+          <div>
+            <label for="efetivo" class="lbl">Efetivo</label>
+            <div class="stepper">
+              <button type="button" data-campo="efetivo" data-delta="-1" aria-label="Diminuir efetivo">−</button>
+              <input type="text" id="efetivo" value="4" readonly>
+              <button type="button" data-campo="efetivo" data-delta="1" aria-label="Aumentar efetivo">+</button>
+            </div>
+          </div>
+          <div>
+            <label for="viatura" class="lbl">Viaturas</label>
+            <div class="stepper">
+              <button type="button" data-campo="viatura" data-delta="-1" aria-label="Diminuir viaturas">−</button>
+              <input type="text" id="viatura" value="1" readonly>
+              <button type="button" data-campo="viatura" data-delta="1" aria-label="Aumentar viaturas">+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Mensagens -->
+    <div class="col-preview">
+      <section class="painel" aria-labelledby="tit3">
+        <div class="painel-tit">
+          <span class="passo">3</span>
+          <div><h2 id="tit3">Mensagens</h2><p>Envie na ordem: 1, 2 e 3</p></div>
+        </div>
+
+        <div class="abas" role="tablist">
+          <button type="button" class="aba" role="tab" data-n="1" aria-selected="true"><span class="n">1</span><span class="t">Orientações</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button type="button" class="aba" role="tab" data-n="2" aria-selected="false"><span class="n">2</span><span class="t">Dados</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button type="button" class="aba" role="tab" data-n="3" aria-selected="false"><span class="n">3</span><span class="t">Formulário</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></button>
+        </div>
+
+        <div class="chat">
+          <div class="chat-top">
+            <span class="chat-av"><svg class="ic"><use href="#i-equipe"/></svg></span>
+            <div><b id="chatNome">Equipe</b><small>Pré-visualização da mensagem</small></div>
+          </div>
+          <div class="chat-corpo" id="chatCorpo">
+            <div class="bolha"><span id="preview"></span><span class="bolha-meta"><span id="horaBolha"></span><svg class="ic"><use href="#i-check2"/></svg></span></div>
+          </div>
+        </div>
+
+        <div class="chat-acoes">
+          <button type="button" class="btn" id="btnCopiar"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar</button>
+          <button type="button" class="btn btn-ok" id="btnWhats"><svg class="ic" aria-hidden="true"><use href="#i-whats"/></svg>WhatsApp</button>
+        </div>
+        <div class="msg-info">
+          <span id="contagem"></span>
+          <button type="button" class="btn-prox" id="btnProxima">Próxima mensagem<svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="todas-desk">
+          <div class="progresso" aria-label="Mensagens já copiadas ou enviadas">
+            <span data-p="1">1</span><span data-p="2">2</span><span data-p="3">3</span>
+          </div>
+          <button type="button" class="btn btn-todas" data-copiar-todas><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar as 3 mensagens</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="dock">
+    <div class="dock-in">
+      <div class="progresso" aria-label="Mensagens já copiadas ou enviadas">
+        <span data-p="1">1</span><span data-p="2">2</span><span data-p="3">3</span>
+      </div>
+      <button type="button" class="btn btn-todas" id="btnTodas" data-copiar-todas><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar as 3 mensagens</button>
+    </div>
+  </div>
+
+  <!-- Calculadora de distâncias -->
+  <div id="modalDistancia" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="distTitulo">
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <h2 id="distTitulo">Distância entre cidades de MS</h2>
+          <p>Trajeto rodoviário e tempo estimado</p>
+        </div>
+        <button type="button" class="x" data-fechar aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="sheet-body">
+        <div class="rota">
+          <div class="campo">
+            <label for="distOrigem" class="lbl"><span class="ponto o"></span>Origem</label>
+            <input type="text" id="distOrigem" class="input" data-cidades placeholder="Digite a cidade" autocomplete="off">
+          </div>
+          <button type="button" class="btn-trocar" id="btnTrocar" aria-label="Inverter origem e destino" title="Inverter"><svg class="ic"><use href="#i-trocar"/></svg></button>
+          <div class="campo">
+            <label for="distDestino" class="lbl"><span class="ponto d"></span>Destino</label>
+            <input type="text" id="distDestino" class="input" data-cidades placeholder="Digite a cidade" autocomplete="off">
+          </div>
+        </div>
+        <p id="distErro" class="erro-rota hidden"></p>
+        <button type="button" class="btn btn-pri" id="btnCalcular" style="width:100%"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg><span>Calcular distância</span></button>
+
+        <div id="distResultado" class="resultado hidden">
+          <div class="res-grid">
+            <div class="res-box"><span>Distância</span><b id="resDistancia">--</b></div>
+            <div class="res-box"><span>Tempo</span><b id="resTempo">--</b></div>
+          </div>
+          <p id="resFonte" class="fonte"></p>
+          <div class="res-acoes">
+            <button type="button" class="btn" id="btnCopiarRota"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar</button>
+            <a class="btn" id="btnMaps" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg>Google Maps</a>
+          </div>
+          <button type="button" class="btn btn-usar" id="btnUsarDestino"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span id="txtUsarDestino">Usar destino como cidade de atuação</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" class="toast hidden">
+    <span id="toastTxt"></span>
+    <button type="button" id="toastAcao" class="hidden"></button>
+  </div>
+
+<script>
+  // Lista oficial dos 79 municípios de MS com coordenadas
+  const municipiosMS = [
+    { nome: "Água Clara", lat: -20.4444, lng: -52.8756 }, { nome: "Alcinópolis", lat: -18.3248, lng: -53.7061 },
+    { nome: "Amambai", lat: -23.1042, lng: -55.2258 }, { nome: "Anastácio", lat: -20.4836, lng: -55.8064 },
+    { nome: "Anaurilândia", lat: -22.1861, lng: -52.7181 }, { nome: "Angélica", lat: -22.1533, lng: -53.7719 },
+    { nome: "Antônio João", lat: -22.1925, lng: -55.9481 }, { nome: "Aparecida do Taboado", lat: -20.0872, lng: -51.0939 },
+    { nome: "Aquidauana", lat: -20.4711, lng: -55.7872 }, { nome: "Aral Moreira", lat: -22.5819, lng: -55.6339 },
+    { nome: "Bandeirantes", lat: -19.9208, lng: -54.3644 }, { nome: "Bataguassu", lat: -21.7139, lng: -52.4214 },
+    { nome: "Batayporã", lat: -22.2953, lng: -53.2711 }, { nome: "Bela Vista", lat: -22.1089, lng: -56.5211 },
+    { nome: "Bodoquena", lat: -20.5389, lng: -56.7161 }, { nome: "Bonito", lat: -21.1211, lng: -56.4819 },
+    { nome: "Brasilândia", lat: -21.2561, lng: -52.0353 }, { nome: "Caarapó", lat: -22.6342, lng: -54.8219 },
+    { nome: "Camapuã", lat: -19.5314, lng: -54.0439 }, { nome: "Campo Grande", lat: -20.4697, lng: -54.6201 },
+    { nome: "Caracol", lat: -22.0131, lng: -57.0253 }, { nome: "Cassilândia", lat: -19.1122, lng: -51.7342 },
+    { nome: "Chapadão do Sul", lat: -18.7906, lng: -52.6186 }, { nome: "Corguinho", lat: -19.8242, lng: -54.8289 },
+    { nome: "Coronel Sapucaia", lat: -23.2722, lng: -55.5283 }, { nome: "Corumbá", lat: -19.0089, lng: -57.6533 },
+    { nome: "Costa Rica", lat: -18.5261, lng: -53.1308 }, { nome: "Coxim", lat: -18.5067, lng: -54.7600 },
+    { nome: "Deodápolis", lat: -22.2764, lng: -54.1622 }, { nome: "Dois Irmãos do Buriti", lat: -20.6828, lng: -55.5103 },
+    { nome: "Douradina", lat: -22.0422, lng: -54.6111 }, { nome: "Dourados", lat: -22.2211, lng: -54.8056 },
+    { nome: "Eldorado", lat: -23.7869, lng: -54.2839 }, { nome: "Fátima do Sul", lat: -22.3736, lng: -54.5125 },
+    { nome: "Figueirão", lat: -18.6789, lng: -53.6372 }, { nome: "Glória de Dourados", lat: -22.4178, lng: -54.2306 },
+    { nome: "Guia Lopes da Laguna", lat: -21.4589, lng: -56.1103 }, { nome: "Iguatemi", lat: -23.6803, lng: -54.5614 },
+    { nome: "Inocência", lat: -19.7253, lng: -51.9297 }, { nome: "Itaporã", lat: -22.0789, lng: -54.7892 },
+    { nome: "Itaquiraí", lat: -23.4753, lng: -54.1842 }, { nome: "Ivinhema", lat: -22.3056, lng: -53.8189 },
+    { nome: "Japorã", lat: -23.8869, lng: -54.4089 }, { nome: "Jaraguari", lat: -20.1408, lng: -54.3986 },
+    { nome: "Jardim", lat: -21.4803, lng: -56.1381 }, { nome: "Jateí", lat: -22.5133, lng: -54.3031 },
+    { nome: "Juti", lat: -22.8614, lng: -54.6033 }, { nome: "Ladário", lat: -19.0047, lng: -57.6019 },
+    { nome: "Laguna Carapã", lat: -22.5369, lng: -55.1583 }, { nome: "Maracaju", lat: -21.6144, lng: -55.1683 },
+    { nome: "Miranda", lat: -20.2406, lng: -56.3828 }, { nome: "Mundo Novo", lat: -23.9422, lng: -54.2783 },
+    { nome: "Naviraí", lat: -23.0642, lng: -54.1925 }, { nome: "Nioaque", lat: -21.1353, lng: -55.8306 },
+    { nome: "Nova Alvorada do Sul", lat: -21.3689, lng: -54.3828 }, { nome: "Nova Andradina", lat: -22.2397, lng: -53.3428 },
+    { nome: "Novo Horizonte do Sul", lat: -22.3831, lng: -53.8569 }, { nome: "Paraíso das Águas", lat: -19.0206, lng: -53.0119 },
+    { nome: "Paranaíba", lat: -19.6767, lng: -51.1908 }, { nome: "Paranhos", lat: -23.8928, lng: -55.4311 },
+    { nome: "Pedro Gomes", lat: -18.1008, lng: -54.5514 }, { nome: "Ponta Porã", lat: -22.5361, lng: -55.7256 },
+    { nome: "Porto Murtinho", lat: -21.6989, lng: -57.8814 }, { nome: "Ribas do Rio Pardo", lat: -20.4431, lng: -53.7589 },
+    { nome: "Rio Brilhante", lat: -21.8019, lng: -54.5458 }, { nome: "Rio Negro", lat: -19.4522, lng: -54.9858 },
+    { nome: "Rio Verde de Mato Grosso", lat: -18.9181, lng: -54.8442 }, { nome: "Rochedo", lat: -19.9531, lng: -54.8931 },
+    { nome: "Santa Rita do Pardo", lat: -21.3028, lng: -52.8333 }, { nome: "São Gabriel do Oeste", lat: -19.3908, lng: -54.5619 },
+    { nome: "Selvíria", lat: -20.3664, lng: -51.4178 }, { nome: "Sete Quedas", lat: -23.9708, lng: -55.0356 },
+    { nome: "Sidrolândia", lat: -20.9319, lng: -54.9614 }, { nome: "Sonora", lat: -17.5758, lng: -54.7564 },
+    { nome: "Tacuru", lat: -23.6322, lng: -55.0156 }, { nome: "Taquarussu", lat: -22.4878, lng: -53.3517 },
+    { nome: "Terenos", lat: -20.4422, lng: -54.8603 }, { nome: "Três Lagoas", lat: -20.7511, lng: -51.6783 },
+    { nome: "Vicentina", lat: -22.4089, lng: -54.4361 }
+  ].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const MEMORIA = 'dadosOperacaoProtetor';
+
+  const municipioPorNome = new Map(municipiosMS.map(m => [semAcento(m.nome), m]));
+  const BUSCA_MUN = municipiosMS.map(m => ({ m, chave: semAcento(m.nome) }));
+  function acharMunicipio(v) {
+    const q = semAcento(v);
+    if (!q) return undefined;
+    const exato = municipioPorNome.get(q);
+    if (exato) return exato;
+    const comecam = BUSCA_MUN.filter(x => x.chave.startsWith(q));
+    return comecam.length === 1 ? comecam[0].m : undefined;
+  }
+
+  // Sugestões de cidades: ignora acentos e maiúsculas ("lada" encontra Ladário)
+  function sugerirCidades(texto, limite = 8) {
+    const q = semAcento(texto);
+    if (!q) return BUSCA_MUN.slice(0, limite).map(x => ({ m: x.m, ini: -1 }));
+    const res = [];
+    for (const x of BUSCA_MUN) {
+      const i = x.chave.indexOf(q);
+      if (i < 0) continue;
+      const inicioPalavra = i === 0 ? 0 : (x.chave[i - 1] === ' ' ? 1 : 2);
+      res.push({ m: x.m, ini: i, peso: inicioPalavra, tam: q.length });
+    }
+    res.sort((a, b) => a.peso - b.peso || a.m.nome.localeCompare(b.m.nome, 'pt-BR'));
+    return res.slice(0, limite);
+  }
+
+  (function configurarSugestoes() {
+    const lista = document.createElement('ul');
+    lista.className = 'sugestoes hidden';
+    lista.id = 'listaSugestoes';
+    lista.setAttribute('role', 'listbox');
+    document.body.appendChild(lista);
+    let alvo = null, itens = [], ativo = -1;
+
+    const fechar = () => {
+      lista.classList.add('hidden');
+      if (alvo) alvo.setAttribute('aria-expanded', 'false');
+      ativo = -1;
+    };
+    const posicionar = () => {
+      if (!alvo || lista.classList.contains('hidden')) return;
+      const r = alvo.getBoundingClientRect();
+      const abaixo = window.innerHeight - r.bottom;
+      const alturaMax = Math.min(272, Math.max(140, Math.max(abaixo, r.top) - 16));
+      lista.style.maxHeight = alturaMax + 'px';
+      lista.style.left = r.left + 'px';
+      lista.style.width = r.width + 'px';
+      if (abaixo < 180 && r.top > abaixo) { lista.style.top = 'auto'; lista.style.bottom = (window.innerHeight - r.top + 4) + 'px'; }
+      else { lista.style.bottom = 'auto'; lista.style.top = (r.bottom + 4) + 'px'; }
+    };
+    const marcar = () => {
+      lista.querySelectorAll('li[role=option]').forEach((li, i) => {
+        li.setAttribute('aria-selected', String(i === ativo));
+        if (i === ativo) li.scrollIntoView({ block: 'nearest' });
+      });
+      if (alvo) alvo.setAttribute('aria-activedescendant', ativo >= 0 ? `sug-${ativo}` : '');
+    };
+    const abrir = input => {
+      alvo = input;
+      itens = sugerirCidades(input.value);
+      ativo = itens.length && semAcento(input.value) ? 0 : -1;
+      lista.innerHTML = itens.length
+        ? itens.map((x, i) => {
+            const nome = x.m.nome;
+            const html = x.ini >= 0
+              ? `${esc(nome.slice(0, x.ini))}<mark>${esc(nome.slice(x.ini, x.ini + x.tam))}</mark>${esc(nome.slice(x.ini + x.tam))}`
+              : esc(nome);
+            return `<li role="option" id="sug-${i}" data-i="${i}"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span>${html}</span></li>`;
+          }).join('')
+        : '<li class="sem">Nenhuma cidade de MS encontrada</li>';
+      lista.classList.remove('hidden');
+      input.setAttribute('aria-expanded', 'true');
+      posicionar();
+      marcar();
+    };
+    const escolher = i => {
+      if (!alvo || !itens[i]) return;
+      alvo.value = itens[i].m.nome;
+      fechar();
+      alvo.dispatchEvent(new Event('input', { bubbles: true }));
+      alvo.dispatchEvent(new CustomEvent('cidade-escolhida', { bubbles: true }));
+    };
+
+    document.querySelectorAll('input[data-cidades]').forEach(input => {
+      input.setAttribute('role', 'combobox');
+      input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('aria-controls', 'listaSugestoes');
+      input.setAttribute('aria-expanded', 'false');
+      input.addEventListener('focus', () => { abrir(input); input.select(); });
+      // Clicar num campo que já tem uma cidade escolhida seleciona o nome: digitar substitui
+      input.addEventListener('click', () => {
+        if (municipioPorNome.has(semAcento(input.value)) && input.selectionStart === input.selectionEnd) input.select();
+        if (lista.classList.contains('hidden') || alvo !== input) abrir(input);
+      });
+      input.addEventListener('input', e => { if (e.isTrusted) abrir(input); });
+      input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) fechar(); }, 120));
+      input.addEventListener('keydown', e => {
+        const aberto = !lista.classList.contains('hidden') && alvo === input;
+        if (e.key === 'ArrowDown') { e.preventDefault(); if (!aberto) return abrir(input); ativo = Math.min(itens.length - 1, ativo + 1); marcar(); }
+        else if (e.key === 'ArrowUp') { if (aberto) { e.preventDefault(); ativo = Math.max(0, ativo - 1); marcar(); } }
+        else if (e.key === 'Enter' && aberto && ativo >= 0) { e.preventDefault(); e.stopImmediatePropagation(); escolher(ativo); }
+        else if (e.key === 'Escape' && aberto) { e.stopPropagation(); fechar(); }
+        else if (e.key === 'Tab' && aberto && ativo >= 0 && semAcento(input.value)) { escolher(ativo); }
+      });
+    });
+    // mousedown evita que o campo perca o foco antes da escolha
+    lista.addEventListener('mousedown', e => e.preventDefault());
+    lista.addEventListener('click', e => {
+      const li = e.target.closest('li[data-i]');
+      if (li) escolher(+li.dataset.i);
+    });
+    window.addEventListener('resize', posicionar);
+    document.addEventListener('scroll', e => { if (e.target !== lista) posicionar(); }, true);
+  })();
+
+  /* ========= Saudação automática ========= */
+  function saudacaoPeloHorario() {
+    const h = new Date().getHours();
+    return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  }
+  function saudacaoAtual() {
+    const v = $('saudacao').value;
+    return v === 'auto' ? saudacaoPeloHorario() : v;
+  }
+
+  /* ========= Textos das mensagens (conteúdo original) ========= */
+  function formatarData(dataISO) {
+    if (!dataISO) return { completa: 'dd/mm/aaaa', reduzida: 'dd/mm' };
+    const partes = dataISO.split('-');
+    if (partes.length !== 3) return { completa: 'dd/mm/aaaa', reduzida: 'dd/mm' };
+
+    const ano = partes[0];
+    const mes = partes[1];
+    const dia = partes[2];
+
+    return {
+      completa: `${dia}/${mes}/${ano}`,
+      reduzida: `${dia}/${mes}`
+    };
+  }
+
+  function obterTextoMsg1() {
+    const tipoEquipe = document.getElementById('tipoEquipe').value;
+    const saudacao = saudacaoAtual();
+    const vocativoSel = document.getElementById('vocativo').value;
+    const modalidade = document.getElementById('modalidade').value;
+    const cidade = document.getElementById('cidade').value || '[Cidade]';
+
+    const dtIniObj = formatarData(document.getElementById('dtInicial').value);
+    const dtFimObj = formatarData(document.getElementById('dtFinal').value);
+
+    let textoSaudacao = `${saudacao}!`;
+    if (vocativoSel === 'irmão') textoSaudacao = `${saudacao}, irmão!`;
+    if (vocativoSel === 'irmã') textoSaudacao = `${saudacao}, irmã!`;
+
+    let orientacaoOcorrencias = '';
+
+    if (tipoEquipe === 'TOR') {
+      orientacaoOcorrencias = `1️⃣ *Ocorrências*
+
+• Informar as ocorrências registradas durante o período da jornada.
+
+• Assim, havendo ocorrência dentro do período da operação, *especialmente as que resultarem em apreensões de drogas, de contrabando, de descaminho, de arma e/ou munição, MP, recuperação de veículos etc,* deverá ser realizado o lançamento no formulário.
+
+• Caso haja lançamento de ocorrência, informar o(s) respectivo(s) *RO(s)* ao enviar o formulário.`;
+    } else {
+      orientacaoOcorrencias = `1️⃣ *Ocorrências*
+
+• Informar *somente* as ocorrências registradas pela equipe na cidade de destino ou adjacentes (vizinhas), dentro do período da jornada.
+
+• No seu caso, considerar *${cidade}* e *cidades adjacentes (vizinhas).*
+
+• Caso haja lançamento de ocorrência, informar o(s) respectivo(s) *RO(s)* ao enviar o formulário.`;
+    }
+
+    return `================================
+
+🟦 *OPERAÇÃO PROTETOR – PREENCHIMENTO DE FORMULÁRIO*
+
+${textoSaudacao}
+
+Você esteve escalado na *Operação Protetor das ${modalidade},* na jornada de *${dtIniObj.reduzida} a ${dtFimObj.completa}.*
+
+Solicito, por gentileza, o preenchimento do formulário referente à *produtividade da equipe.*
+
+━━━━━━━━━━━━━━━━━━
+
+📌 *ORIENTAÇÕES PARA O PREENCHIMENTO*
+
+${orientacaoOcorrencias}
+
+2️⃣ *Fotografia*
+
+• O envio de *pelo menos uma foto* é obrigatório para concluir o formulário.
+
+• Preferencialmente, encaminhar foto de:
+▪️ fiscalização/policiamento em rodovia; ou
+▪️ apreensão realizada durante a jornada.
+
+• Evitar o envio de fotos tiradas em frente à Base, salvo quando se tratar de apreensão.
+
+━━━━━━━━━━━━━━━━━━
+
+⚠️ *Antes de enviar, confira se todas as informações estão corretas e completas.*
+
+🤝 Em caso de dúvida, permaneço à disposição.
+
+Agradeço pela colaboração!
+
+================================`;
+  }
+
+  function obterTextoMsg2() {
+    const modalidade = document.getElementById('modalidade').value;
+    const cidade = document.getElementById('cidade').value || '[Cidade]';
+    const efetivo = document.getElementById('efetivo').value;
+    const viatura = document.getElementById('viatura').value;
+
+    const dtIniObj = formatarData(document.getElementById('dtInicial').value);
+    const dtFimObj = formatarData(document.getElementById('dtFinal').value);
+
+    const ano = dtFimObj.completa.length >= 10 ? dtFimObj.completa.substring(6) : '2026';
+
+    return `================================
+
+📋 *Dados da jornada:*
+
+👇👇👇
+
+*INFORMAÇÕES INICIAIS - FORMULÁRIO*
+
+▪️ *Selecione a OPERAÇÃO de atuação:* ${modalidade} ${ano}
+
+▪️ *Grande Comando de origem da Equipe:* CPRv
+
+▪️ *Jornada:*
+  ↳ *Início:* ${dtIniObj.completa}
+  ↳ *Fim:* ${dtFimObj.completa}
+
+▪️ *Unidade de Origem:* BPMRv
+
+▪️ *Cidade de atuação na Operação:* ${cidade}
+
+▪️ *Efetivo empregado:* ${efetivo}
+
+▪️ *Viatura empregada:* ${viatura}
+
+⚠️ *IMPORTANTE* ⚠️
+
+Os dados informados neste formulário referem-se exclusivamente à jornada acima especificada. Para a próxima escala de serviço, aguarde o envio de um novo link contendo as informações atualizadas da respectiva jornada.
+
+================================`;
+  }
+
+  function obterTextoMsg3() {
+    return `================================
+
+📋 *Operação Protetor das Divisas e Fronteiras*
+
+Prezadas equipes, o preenchimento do formulário é obrigatório para todas as guarnições empenhadas e deve ser feito pelo Comandante da GU.
+
+⚠️ *Link Novo:* ⚠️
+
+🔗 *https://forms.gle/tZ5xiopV54eBuaD66*
+
+Como preencher:
+✅ Ao final de cada jornada
+✅ 1 ocorrência = 1 preenchimento
+✅ Produtividade sem ocorrência (abordagens, fiscalizações etc.): apenas 1 vez
+Exemplo: GU atuou de 15 a 18/05 com 3 ocorrências →
+
+Formulário 3 vezes (1 por ocorrência)
+Produtividade do período → 1 vez
+
+Contamos com a colaboração de todos! 👮
+
+================================`;
+  }
+
+  const textoDaMensagem = n => (n === 1 ? obterTextoMsg1() : n === 2 ? obterTextoMsg2() : obterTextoMsg3());
+
+  /* ========= Memória ========= */
+  function salvarNaMemoria() {
+    const dados = {};
+    ['tipoEquipe', 'saudacao', 'vocativo', 'modalidade', 'cidade', 'dtInicial', 'dtFinal', 'efetivo', 'viatura']
+      .forEach(id => { dados[id] = $(id).value; });
+    try { localStorage.setItem(MEMORIA, JSON.stringify(dados)); } catch (e) { }
+  }
+
+  function carregarDaMemoria() {
+    try {
+      const dados = JSON.parse(localStorage.getItem(MEMORIA) || 'null');
+      if (!dados) return false;
+      ['tipoEquipe', 'saudacao', 'vocativo', 'modalidade', 'cidade', 'dtInicial', 'dtFinal', 'efetivo', 'viatura']
+        .forEach(id => { if (dados[id]) $(id).value = dados[id]; });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function definirPadroes() {
+    if (carregarDaMemoria()) return;
+    const hoje = new Date();
+    const fim = new Date(hoje); fim.setDate(fim.getDate() + 4);
+    $('dtInicial').value = isoLocal(hoje);
+    $('dtFinal').value = isoLocal(fim);
+  }
+
+  /* ========= Interface ========= */
+  let abaAtual = 1;
+  const feitas = new Set();          // mensagens já copiadas/enviadas
+  const ultimoTexto = {};            // se o texto mudar, a marcação de "feita" some
+
+  function sincronizarSegmentos() {
+    document.querySelectorAll('.seg[data-alvo]').forEach(b => {
+      b.setAttribute('aria-pressed', String($(b.dataset.alvo).value === b.dataset.valor));
+    });
+    $('chatNome').textContent = $('tipoEquipe').value === 'TOR' ? 'Equipe TOR' : 'Equipe da BOp';
+  }
+
+  function atualizarDicas() {
+    const auto = $('saudacao').value === 'auto';
+    $('dicaSaudacao').innerHTML = auto
+      ? `<svg class="ic"><use href="#i-alerta"/></svg>Pelo horário atual: <b>&nbsp;${saudacaoPeloHorario()}</b>`
+      : '';
+    $('dicaSaudacao').classList.toggle('hidden', !auto);
+
+    const ini = $('dtInicial').value, fim = $('dtFinal').value;
+    const dica = $('dicaDatas');
+    $('dtInicial').classList.remove('invalido');
+    $('dtFinal').classList.remove('invalido');
+    if (!ini || !fim) {
+      dica.className = 'dica erro';
+      dica.innerHTML = `<svg class="ic"><use href="#i-alerta"/></svg>Informe as datas de início e fim.`;
+      (!ini ? $('dtInicial') : $('dtFinal')).classList.add('invalido');
+      return;
+    }
+    const dias = Math.round((new Date(fim + 'T00:00:00') - new Date(ini + 'T00:00:00')) / 86400000) + 1;
+    if (dias < 1) {
+      dica.className = 'dica erro';
+      dica.innerHTML = `<svg class="ic"><use href="#i-alerta"/></svg>A data de fim está antes do início.`;
+      $('dtFinal').classList.add('invalido');
+    } else {
+      dica.className = 'dica';
+      dica.innerHTML = `<svg class="ic"><use href="#i-cal"/></svg>Jornada de ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+    }
+  }
+
+  // Mostra *negrito* e _itálico_ como o WhatsApp exibe
+  function formatarComoWhatsApp(txt) {
+    return esc(txt)
+      .replace(/(https?:\/\/[^\s<*]+)/g, '<span class="wa-link">$1</span>')
+      .replace(/\*([^*\n]+?)\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?]|$)/gm, '$1<em>$2</em>');
+  }
+
+  function renderMensagem() {
+    const txt = textoDaMensagem(abaAtual);
+    $('preview').innerHTML = formatarComoWhatsApp(txt);
+    $('horaBolha').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    $('contagem').textContent = `${txt.length.toLocaleString('pt-BR')} caracteres`;
+    $('btnProxima').classList.toggle('hidden', abaAtual === 3);
+  }
+
+  function atualizarProgresso() {
+    document.querySelectorAll('.aba').forEach(a => a.classList.toggle('feita', feitas.has(+a.dataset.n)));
+    document.querySelectorAll('.progresso [data-p]').forEach(s => s.classList.toggle('feita', feitas.has(+s.dataset.p)));
+  }
+
+  function atualizarPreviews() {
+    for (const n of [1, 2, 3]) {
+      const t = textoDaMensagem(n);
+      if (ultimoTexto[n] !== undefined && ultimoTexto[n] !== t) feitas.delete(n);
+      ultimoTexto[n] = t;
+    }
+    sincronizarSegmentos();
+    atualizarDicas();
+    renderMensagem();
+    atualizarProgresso();
+    salvarNaMemoria();
+  }
+
+  function selecionarAba(n) {
+    abaAtual = n;
+    document.querySelectorAll('.aba').forEach(a => a.setAttribute('aria-selected', String(+a.dataset.n === n)));
+    renderMensagem();
+    $('chatCorpo').scrollTop = 0;
+  }
+
+  /* ========= Eventos do formulário ========= */
+  document.querySelectorAll('.seg[data-alvo]').forEach(b => b.addEventListener('click', () => {
+    $(b.dataset.alvo).value = b.dataset.valor;
+    atualizarPreviews();
+  }));
+  ['cidade', 'dtInicial', 'dtFinal'].forEach(id => $(id).addEventListener('input', atualizarPreviews));
+  $('cidade').addEventListener('blur', () => {
+    const m = acharMunicipio($('cidade').value);
+    if (m && m.nome !== $('cidade').value) { $('cidade').value = m.nome; atualizarPreviews(); }
+  });
+
+  const LIMITES = { efetivo: [1, 15], viatura: [1, 5] };
+  document.querySelectorAll('[data-campo]').forEach(b => b.addEventListener('click', () => {
+    const inp = $(b.dataset.campo);
+    const [min, max] = LIMITES[b.dataset.campo];
+    inp.value = Math.min(max, Math.max(min, (parseInt(inp.value, 10) || min) + Number(b.dataset.delta)));
+    atualizarPreviews();
+  }));
+
+  document.querySelectorAll('.aba').forEach(a => a.addEventListener('click', () => selecionarAba(+a.dataset.n)));
+  document.querySelector('.abas').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const n = Math.min(3, Math.max(1, abaAtual + (e.key === 'ArrowRight' ? 1 : -1)));
+    selecionarAba(n);
+    document.querySelector(`.aba[data-n="${n}"]`).focus();
+  });
+
+  /* ========= Copiar / enviar ========= */
+  let toastTimer = null;
+  function toast(msg, { acao, fn, ms = 3200 } = {}) {
+    $('toastTxt').textContent = msg;
+    const b = $('toastAcao');
+    b.classList.toggle('hidden', !acao);
+    b.textContent = acao || '';
+    b.onclick = () => { $('toast').classList.add('hidden'); fn?.(); };
+    const t = $('toast');
+    t.classList.add('hidden');
+    void t.offsetWidth;
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+  }
+
+  async function copiarTexto(texto) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(texto); return true; }
+    } catch (e) { }
+    const ta = document.createElement('textarea');
+    ta.value = texto;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, texto.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { }
+    ta.remove();
+    return ok;
+  }
+
+  function marcarFeita(n) {
+    feitas.add(n);
+    atualizarProgresso();
+  }
+
+  function sugestaoProxima(n) {
+    return n < 3 ? { acao: `Ir para a ${n + 1}`, fn: () => selecionarAba(n + 1) } : {};
+  }
+
+  $('btnCopiar').addEventListener('click', async () => {
+    const n = abaAtual;
+    if (await copiarTexto(textoDaMensagem(n))) {
+      marcarFeita(n);
+      toast(`Mensagem ${n} copiada.`, sugestaoProxima(n));
+    } else toast('Não foi possível copiar. Selecione o texto e copie manualmente.');
+  });
+
+  $('btnWhats').addEventListener('click', () => {
+    const n = abaAtual;
+    window.open(`https://wa.me/?text=${encodeURIComponent(textoDaMensagem(n))}`, '_blank');
+    marcarFeita(n);
+    if (n < 3) toast(`Mensagem ${n} aberta no WhatsApp.`, sugestaoProxima(n));
+  });
+
+  $('btnProxima').addEventListener('click', () => selecionarAba(Math.min(3, abaAtual + 1)));
+
+  async function copiarTodas() {
+    const texto = `${obterTextoMsg1()}\n\n${obterTextoMsg2()}\n\n${obterTextoMsg3()}`;
+    if (await copiarTexto(texto)) {
+      [1, 2, 3].forEach(n => feitas.add(n));
+      atualizarProgresso();
+      toast('As 3 mensagens foram copiadas.');
+    } else toast('Não foi possível copiar. Tente pelo botão de cada mensagem.');
+  }
+  document.querySelectorAll('[data-copiar-todas]').forEach(b => b.addEventListener('click', copiarTodas));
+
+  /* ========= Calculadora de distâncias ========= */
+  let textoRota = '';
+  let destinoCalculado = null;
+
+  function abrirDistancias() {
+    if (!$('distOrigem').value) {
+      let origem = 'Campo Grande';
+      try { origem = localStorage.getItem('protetor_dist_origem') || origem; } catch (e) { }
+      $('distOrigem').value = origem;
+    }
+    const cidade = acharMunicipio($('cidade').value);
+    if (!$('distDestino').value) $('distDestino').value = cidade ? cidade.nome : 'Bonito';
+    $('modalDistancia').classList.remove('hidden');
+    document.body.classList.add('travado');
+  }
+  function fecharDistancias() {
+    $('modalDistancia').classList.add('hidden');
+    document.body.classList.remove('travado');
+  }
+  $('btnDistancias').addEventListener('click', abrirDistancias);
+  document.querySelector('[data-fechar]').addEventListener('click', fecharDistancias);
+  $('modalDistancia').addEventListener('mousedown', e => { if (e.target === $('modalDistancia')) fecharDistancias(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && $('listaSugestoes').classList.contains('hidden') && !$('modalDistancia').classList.contains('hidden')) fecharDistancias(); });
+
+  function erroRota(msg) {
+    $('distErro').textContent = msg;
+    $('distErro').classList.toggle('hidden', !msg);
+  }
+  ['distOrigem', 'distDestino'].forEach(id => {
+    $(id).addEventListener('input', () => erroRota(''));
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calcularRota(); } });
+  });
+
+  $('btnTrocar').addEventListener('click', () => {
+    const o = $('distOrigem').value;
+    $('distOrigem').value = $('distDestino').value;
+    $('distDestino').value = o;
+    if (!$('distResultado').classList.contains('hidden')) calcularRota();
+  });
+
+  function distanciaEstimada(c1, c2) {
+    const R = 6371;
+    const dLat = (c2.lat - c1.lat) * Math.PI / 180;
+    const dLng = (c2.lng - c1.lng) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(c1.lat * Math.PI / 180) * Math.cos(c2.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    const km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 1.22;
+    return { km, segundos: (km / 85) * 3600 };
+  }
+
+  async function calcularRota() {
+    const c1 = acharMunicipio($('distOrigem').value);
+    const c2 = acharMunicipio($('distDestino').value);
+    if (!c1) return erroRota('Origem não encontrada. Escolha uma cidade da lista.');
+    if (!c2) return erroRota('Destino não encontrado. Escolha uma cidade da lista.');
+    if (c1 === c2) return erroRota('Origem e destino devem ser diferentes.');
+    erroRota('');
+    $('distOrigem').value = c1.nome;
+    $('distDestino').value = c2.nome;
+    try { localStorage.setItem('protetor_dist_origem', c1.nome); } catch (e) { }
+
+    const btn = $('btnCalcular');
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="ic girando" aria-hidden="true"><use href="#i-load"/></svg><span>Calculando…</span>`;
+
+    let km, segundos, real = false;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${c1.lng},${c1.lat};${c2.lng},${c2.lat}?overview=false`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (data.code === 'Ok' && data.routes?.length) {
+        km = data.routes[0].distance / 1000;
+        segundos = data.routes[0].duration;
+        real = true;
+      }
+    } catch (e) { /* sem conexão com o serviço de rotas */ }
+    if (!real) ({ km, segundos } = distanciaEstimada(c1, c2));
+
+    btn.disabled = false;
+    btn.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg><span>Calcular distância</span>`;
+    exibirRota(c1, c2, km, segundos, real);
+  }
+  $('btnCalcular').addEventListener('click', calcularRota);
+
+  function exibirRota(c1, c2, km, segundos, real) {
+    const dist = `${Math.round(km).toLocaleString('pt-BR')} km`;
+    const h = Math.floor(segundos / 3600);
+    const m = Math.round((segundos % 3600) / 60);
+    const tempo = `${h > 0 ? h + 'h ' : ''}${m}min`;
+    $('resDistancia').textContent = dist;
+    $('resTempo').textContent = tempo;
+    $('resFonte').textContent = real
+      ? `Rota rodoviária: ${c1.nome} → ${c2.nome}`
+      : 'Estimativa aproximada (serviço de rotas indisponível no momento)';
+    $('resFonte').classList.toggle('estimada', !real);
+    $('btnMaps').href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(c1.nome + ', MS')}&destination=${encodeURIComponent(c2.nome + ', MS')}&travelmode=driving`;
+    textoRota = `📍 Trajeto MS: ${c1.nome} ➔ ${c2.nome}\n📏 Distância: ${dist}${real ? '' : ' (aprox.)'}\n⏱️ Tempo estimado: ${tempo}`;
+    destinoCalculado = c2;
+    $('txtUsarDestino').textContent = `Usar ${c2.nome} como cidade de atuação`;
+    $('btnUsarDestino').classList.toggle('hidden', $('cidade').value === c2.nome);
+    $('distResultado').classList.remove('hidden');
+  }
+
+  $('btnCopiarRota').addEventListener('click', async () => {
+    if (textoRota && await copiarTexto(textoRota)) toast('Resultado copiado.');
+  });
+  $('btnUsarDestino').addEventListener('click', () => {
+    if (!destinoCalculado) return;
+    $('cidade').value = destinoCalculado.nome;
+    atualizarPreviews();
+    fecharDistancias();
+    toast(`Cidade de atuação: ${destinoCalculado.nome}`);
+  });
+
+  /* ========= Início ========= */
+  definirPadroes();
+  atualizarPreviews();
+  setInterval(() => { if ($('saudacao').value === 'auto') atualizarPreviews(); }, 60000);
+</script>
+</body>
+</html>
